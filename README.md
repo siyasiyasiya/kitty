@@ -201,9 +201,6 @@ we chose **individual wallets** with limits enforced by the group contract on ar
 
 built at the ubc 2026 hackathon.
 
-- **siya**: agent, chat, commerce (track b)
-- **neena**: contracts, wallets, onchain (track a)
-
 thanks to **arc / circle**, **elevenlabs**, **quicknode**, **crossmint**, and **anthropic** for the tools.
 
 ## license
