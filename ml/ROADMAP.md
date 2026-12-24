@@ -364,3 +364,5 @@ Launch Codex from the repository root. Paste this handoff into the local session
 > actions. Do not upload private data, spend money or push to main. Verify the
 > GitHub login and commit identity are neenanaikar before committing. Do not
 > add AI contributor or co-author attribution.
+
+Sprint 2 is [paused after the Qwen comparisons](EXPERIMENTS.md#sprint-2-paused--2026-12-24). Resume with Gemma only.

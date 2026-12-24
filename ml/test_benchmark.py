@@ -52,3 +52,28 @@ class Fixtures(unittest.TestCase):
         report = router.score(rows, lambda _: "bad")
         self.assertEqual((report["invalid"], report["macro_f1"], report["relevant_recall"]), (50, 0, 0))
         self.assertEqual(router.score(rows, benchmark.rules)["false_tool_triggers"], 0)
+
+class ComparisonTests(unittest.TestCase):
+    @patch("benchmark.api")
+    def test_schema_request(self, api):
+        api.return_value = dict(message=dict(content="{}"), done_reason="stop")
+        benchmark.chat({}, "gemma4:e2b", True)
+        payload = api.call_args.args[1]
+        self.assertEqual(payload["format"], router.SCHEMA)
+        self.assertEqual(payload["model"], "gemma4:e2b")
+        self.assertFalse(payload["think"])
+
+    def test_hybrid(self):
+        from compare import hybrid
+        rows = router.dataset(benchmark.DATA)
+        ctx = rows[26]["input"]
+        for raw in ["bad", json.dumps(rows[-1]["expected"])]:
+            self.assertEqual(json.loads(hybrid(ctx, lambda _: raw))["route"], "clarify")
+        split = rows[26]["expected"]
+        self.assertEqual(json.loads(hybrid(ctx, lambda _: json.dumps(split))), split)
+        self.assertEqual(json.loads(hybrid(rows[0]["input"], self.fail))["route"], "ignore")
+
+    def test_upper_bound(self):
+        from compare import upper95
+        self.assertAlmostEqual(upper95(0, 37), 1-.05**(1/37))
+        self.assertAlmostEqual(upper95(6, 37), .29517853)

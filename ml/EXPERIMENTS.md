@@ -72,3 +72,61 @@ comparison. No checkpoint sweep or training.
 
 After this baseline the logger was updated to preserve partial content and
 finish reasons locally. The scoring rule for unfinished outputs is unchanged.
+
+## Sprint 2 paused · 2026-12-24
+
+Stopped the Gemma download, retry loop and local server at user request.
+No Gemma score. No paid compute, training, public evaluation or live actions.
+The 4B revision budget is used. Same 50 rows, prompt, schema, server and
+decoding settings as above, with the v1 schema now passed as format.
+Both runs ended with stop on all 50 rows. Ollama warned that it approximated
+oneOf with anyOf. Validation remains necessary. The warning alone does
+not explain every error.
+
+| Schema requested | 4B NVFP4 | 2B MXFP8 |
+| --- | ---: | ---: |
+| Exact | 18/50 | 5/50 |
+| Macro F1 | 32.34% | 16.71% |
+| Relevant recall | 16/25 | 9/25 |
+| Invalid | 9 | 30 |
+| False tools (95% upper bound) | 6/37 (29.52%) | 0/37 (7.78%) |
+| Exact tools | 4/13 | 2/13 |
+| Correct amounts | 0/8 | 0/8 |
+| Unwanted replies | 15/25 | 11/25 |
+| First call / total seconds | 4.88 / 55.82 | 4.22 / 53.14 |
+| Warm p50 / p95 ms | 693 / 1978 | 962 / 1440 |
+| Largest reported loaded bytes | 6437393936 | 4837371728 |
+
+4B digest unchanged. Same six false proposals as above, two wrong argument
+sets. A download overlapped 4B timing. The [2B model](https://huggingface.co/Qwen/Qwen3.5-2B)
+reports BFCL-V4 43.6 and was selected for latency. Installed
+[2B](https://ollama.com/library/qwen3.5:2b) digest
+dfaf2605162e689c8cac330dc4a190c4c50ad30aa47814a8fe9b79fa5127e97e.
+Neither run supports deployment.
+
+Rules-first replay consulted 10/50 saved outputs per model. Both scored
+43/50 with zero invalid and zero false tools, tying rules alone. 4B added
+one wrong argument set where rules would clarify. 2B recovered no actions.
+No relevant input was ignored here. The shared address pattern limits
+generalization. No hybrid latency was measured.
+
+### Resume here
+
+Keep the existing .venv summaries and logs. The one pending alternative
+is [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it), an Apache
+2.0 independent family with native function calling. Its published MMLU
+Pro 60% measures general knowledge, not Kitty routing. The [Ollama tag](https://ollama.com/library/gemma4:e2b)
+started a 7.5 GB download. Network timeouts affected both pulls. Retry
+Gemma alone to reuse any cached parts. Start the loopback server per
+[BENCHMARKS.md](BENCHMARKS.md) and run from ml in another terminal.
+
+```sh
+export OLLAMA_HOST=127.0.0.1:11434
+ollama pull gemma4:e2b && ollama show gemma4:e2b
+.venv/bin/python benchmark.py gemma4:e2b --schema
+.venv/bin/python compare.py
+.venv/bin/python -m unittest -v
+```
+
+Review false positives and missed splits before further model selection.
+Nine benchmark tests passed during this session. Full suite rerun pending.

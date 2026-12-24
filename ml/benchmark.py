@@ -13,6 +13,7 @@ from http.client import HTTPConnection
 import router
 
 MODEL = "qwen3.5:4b"
+MODELS = (MODEL, "qwen3.5:2b", "gemma4:e2b")
 OPTIONS = dict(seed=42, temperature=0, num_predict=512, num_ctx=4096)
 DATA = router.ROOT / "development.jsonl"
 LOCAL = router.ROOT / ".venv"
@@ -31,9 +32,9 @@ def api(path, payload=None):
         conn.close()
 
 
-def chat(ctx):
-    result = api("chat", dict(model=MODEL, messages=router.messages(ctx),
-                              options=OPTIONS, stream=False, think=False, format="json"))
+def chat(ctx, model=MODEL, constrained=False):
+    result = api("chat", dict(model=model, messages=router.messages(ctx),
+                              options=OPTIONS, stream=False, think=False, format=router.SCHEMA if constrained else "json"))
     msg = result["message"]
     if msg.get("thinking") or "<think>" in msg["content"]:
         raise RuntimeError("Unexpected thinking output")
@@ -68,30 +69,31 @@ def rules(ctx):
     return answer("conversation")
 
 
-def run(model, limit):
+def run(model, limit, constrained=False):
+    name = model + ("-schema" if constrained else "")
     rows = router.dataset(DATA)
     ids = list(range(1, len(rows)+1))
     if limit:
         ids = random.Random(OPTIONS["seed"]).sample(ids, limit)
     rows = [rows[i-1] for i in ids]
-    report = dict(model=model, ids=ids, data_sha256=hashlib.sha256(DATA.read_bytes()).hexdigest(),
+    report = dict(model=model, constrained=constrained, ids=ids, data_sha256=hashlib.sha256(DATA.read_bytes()).hexdigest(),
                   prompt_sha256=hashlib.sha256(router.SYSTEM.encode()).hexdigest(),
                   seed=OPTIONS["seed"], retries=0)
     sizes = []
     rss = []
-    if model == MODEL:
-        show = api("show", {"model": MODEL})
-        digest = next(m["digest"] for m in api("tags")["models"] if m["name"] == MODEL)
+    if model in MODELS:
+        show = api("show", {"model": model})
+        digest = next(m["digest"] for m in api("tags")["models"] if m["name"] == model)
         report.update(version=api("version")["version"], digest=digest, options=OPTIONS,
                       quantization=show["details"]["quantization_level"], think=False,
                       capabilities=show["capabilities"])
     start = time.perf_counter()
-    with (LOCAL / f"{model}.jsonl").open("w") as log:
+    with (LOCAL / f"{name}.jsonl").open("w") as log:
         def timed(ctx, i):
             t = time.perf_counter()
-            raw, reason = chat(ctx) if model == MODEL else (rules(ctx), "stop")
+            raw, reason = chat(ctx, model, constrained) if model in MODELS else (rules(ctx), "stop")
             ms = (time.perf_counter()-t)*1000
-            if model == MODEL:
+            if model in MODELS:
                 sizes.append(next(m["size"] for m in api("ps")["models"] if m["digest"] == digest))
                 processes = subprocess.check_output(["ps", "-axo", "rss=,comm="], text=True)
                 rss.append(sum(int(line.split()[0])*1024 for line in processes.splitlines()
@@ -118,12 +120,13 @@ def run(model, limit):
                   warm_p95_ms=sorted(times)[math.ceil(.95*len(times))-1])
     report["missed_lines"] = [ids[i-1] for i in report["missed_lines"]]
     print(json.dumps(report, indent=2))
-    (LOCAL / f"{model}.json").write_text(json.dumps(report, indent=2))
+    (LOCAL / f"{name}.json").write_text(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("model", choices=["rules", MODEL])
+    parser.add_argument("model", choices=["rules", *MODELS])
     parser.add_argument("--limit", type=int, choices=range(1, 51))
+    parser.add_argument("--schema", action="store_true")
     args = parser.parse_args()
-    run(args.model, args.limit)
+    run(args.model, args.limit, args.schema)

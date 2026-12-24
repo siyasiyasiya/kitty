@@ -76,3 +76,33 @@ unit tests. These are input adapters, with no public benchmark scores yet.
 
 Run public diagnostics only after Kitty. Preserve source labels and report
 each task separately. Sampled results cannot substitute for official full runs.
+
+## Sprint 2 comparison
+
+Keep the server settings above. Download one model at a time, then run
+each on an unloaded checkpoint for comparable first-call measurements.
+
+```sh
+for model in qwen3.5:4b qwen3.5:2b gemma4:e2b; do
+  ollama pull "$model" || break
+  python benchmark.py "$model" --schema || break
+done
+python compare.py
+```
+
+The [structured output request](https://docs.ollama.com/capabilities/structured-outputs)
+passes the same v1 schema in the format field. All other requested settings
+and messages stay fixed. Results have a -schema suffix. Check server logs
+for grammar warnings and validate every answer independently. Model defaults,
+templates and quantizations can differ between tags.
+
+[compare.py](compare.py) checks the full input order, prompt and data hashes,
+then recomputes direct scores before replaying a rules-first policy.
+For a rules clarification only, consult the saved prediction. Accept a
+schema- and roster-valid reimbursement candidate for offline scoring.
+Otherwise preserve the clarification. Never execute a prediction.
+The simulated call count measures potential traffic, with no hybrid timing
+claim. No gold labels enter the policy. A plausible amount or payer can
+still be wrong. The rules' narrow address pattern also misses requests
+like “please Kitty settle the approved tab” and a substring like “settle”
+can match a negation. Test those separately before considering any rollout.
