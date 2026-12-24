@@ -110,23 +110,42 @@ one wrong argument set where rules would clarify. 2B recovered no actions.
 No relevant input was ignored here. The shared address pattern limits
 generalization. No hybrid latency was measured.
 
-### Resume here
+### Gemma 4 E2B completed
 
-Keep the existing .venv summaries and logs. The one pending alternative
-is [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it), an Apache
-2.0 independent family with native function calling. Its published MMLU
-Pro 60% measures general knowledge, not Kitty routing. The [Ollama tag](https://ollama.com/library/gemma4:e2b)
-started a 7.5 GB download. Network timeouts affected both pulls. Retry
-Gemma alone to reuse any cached parts. Start the loopback server per
-[BENCHMARKS.md](BENCHMARKS.md) and run from ml in another terminal.
+The [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it)
+download completed on retry. The installed [Ollama tag](https://ollama.com/library/gemma4:e2b)
+reported 7.5 GB, 5.2B parameters, NVFP4, and digest
+45d11505b91d888e353859f5deeeeff3ffc9b3aa42263c00904120c53851ef96.
+Ollama remained at 0.40.25 with cloud disabled. It used the same prompt,
+schema, data hash and decoding settings as the Qwen schema runs. All 50
+responses ended with stop. The first call took 8.16 s. Warm p50 was 304 ms
+and p95 was 747 ms. The run took 29.97 s. The largest reported loaded model
+size was 8.04 GB. Sampling does not establish peak unified memory.
 
-```sh
-export OLLAMA_HOST=127.0.0.1:11434
-ollama pull gemma4:e2b && ollama show gemma4:e2b
-.venv/bin/python benchmark.py gemma4:e2b --schema
-.venv/bin/python compare.py
-.venv/bin/python -m unittest -v
-```
+| Metric | Gemma direct | Rules plus Gemma replay |
+| --- | ---: | ---: |
+| Exact | 8/50 | 43/50 |
+| Macro F1 | 22.26% | 81.20% |
+| Relevant recall | 11/25 | 25/25 |
+| False tools | 0/37 | 0/37 |
+| Invalid | 15/50 | 0/50 |
+| Correct split amounts | 0/8 | 1/8 |
+| Unwanted replies on ignore | 22/25 | 0/25 |
+| Model calls | 50 | 10 replayed calls |
 
-Review false positives and missed splits before further model selection.
-Nine benchmark tests passed during this session. Full suite rerun pending.
+Of the 15 invalid responses, ten were on tool examples. Several placed a
+tool name in the route field. The schema and roster validator rejected them.
+Of the 25 ignore cases, 21 became valid conversation responses, one became
+clarify, one was invalid, and two were correct. Both valid tool outputs had
+empty arguments and matched tool requests. The model returned no correct
+reimbursement amount. The rules replay preserved every clarification and
+gained no exact matches. This smaller development set does not establish
+the false trigger target even with zero valid triggers.
+
+The 4B revision and the agreed 2B and Gemma comparisons are complete.
+None beats the rules baseline. Stop model selection here. The next useful
+work is to label more independent scenarios, especially split references,
+negations and ambiguous payers. Evaluate rules on a separate test set and
+keep application validation and approvals independent. The 14 automated
+tests passed before the Gemma run. No production path or paid compute was
+used.

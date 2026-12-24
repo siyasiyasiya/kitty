@@ -296,8 +296,8 @@ See the [benchmark guide](BENCHMARKS.md) for the native client and adapter scope
 ### Sprint 2 · Baseline report
 
 - [x] Run the 50 chats before the public subsets. Compare rules and 4B.
-- [ ] Compare zero-shot with one focused few-shot or constrained-decoding change.
-- [ ] Review every false trigger. Apply the stop rule and publish the measured report.
+- [x] Compare zero-shot with one constrained-decoding change.
+- [x] Review every false trigger. Apply the stop rule and publish the measured report.
 
 ### Sprint 3 · Dataset expansion
 
@@ -365,4 +365,5 @@ Launch Codex from the repository root. Paste this handoff into the local session
 > GitHub login and commit identity are neenanaikar before committing. Do not
 > add AI contributor or co-author attribution.
 
-Sprint 2 is [paused after the Qwen comparisons](EXPERIMENTS.md#sprint-2-paused--2026-12-24). Resume with Gemma only.
+Sprint 2 results are in [EXPERIMENTS.md](EXPERIMENTS.md). Rules remain the
+best measured baseline. Expand independent scenarios before selecting more models.
