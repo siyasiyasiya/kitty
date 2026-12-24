@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kitty offline routing prediction v1",
+  "type": "object",
+  "required": ["route", "tool", "arguments"],
+  "additionalProperties": false,
+  "properties": {
+    "route": {"enum": ["ignore", "conversation", "clarify", "fallback", "tool"]},
+    "tool": {"enum": [null, "propose_reimbursement", "settle_up", "net_debts", "spending_summary"]},
+    "arguments": {"type": "object"}
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "route": {"not": {"const": "tool"}},
+        "tool": {"type": "null"},
+        "arguments": {"maxProperties": 0}
+      }
+    },
+    {
+      "properties": {
+        "route": {"const": "tool"},
+        "tool": {"enum": ["settle_up", "net_debts", "spending_summary"]},
+        "arguments": {"maxProperties": 0}
+      }
+    },
+    {
+      "properties": {
+        "route": {"const": "tool"},
+        "tool": {"const": "propose_reimbursement"},
+        "arguments": {
+          "required": ["amount_cents", "payer", "participants"],
+          "additionalProperties": false,
+          "properties": {
+            "amount_cents": {"type": "integer", "minimum": 1},
+            "payer": {"type": "string", "minLength": 1},
+            "participants": {"type": "array", "uniqueItems": true, "minItems": 2,
+                             "items": {"type": "string", "minLength": 1}}
+          }
+        }
+      }
+    }
+  ]
+}
