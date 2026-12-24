@@ -24,12 +24,9 @@ No Anthropic credentials, GPU, wallets or real chats are needed.
 
 ## Run a baseline on a Mac
 
-With Ollama running locally, download an example checkpoint once and evaluate it.
-
-```sh
-ollama pull qwen2.5:1.5b
-python router.py --model qwen2.5:1.5b
-```
+Use the [Sprint 1 benchmark guide](BENCHMARKS.md) for the rules and
+Qwen3.5-4B comparison, warmup, native thinking control and local results.
+Keep the following compatibility client for other local experiments.
 
 For LM Studio, load a local instruct model, start its local server and run
 `python router.py --port 1234 --model YOUR_LOADED_MODEL_ID`. Use a server
@@ -40,8 +37,7 @@ Only the prompt and input go to the server. Fallback is a label and never
 triggers an external call. HTTP errors stop the run.
 
 Record the model tag and digest, quantization, hardware, server version,
-dataset commit and JSON report for each run. Compare the same inputs first
-with a small instruct model and then a larger one. A run sends one request
+dataset commit and JSON report for each run. Follow the [stop rule](ROADMAP.md) before changing models. A run sends one request
 per row sequentially. Elapsed time includes model loading.
 
 ## How to label a row

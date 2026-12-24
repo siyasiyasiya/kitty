@@ -87,12 +87,15 @@ def predict(context, model, port):
 def score(rows, infer):
     totals = Counter()
     misses = []
+    actual, predicted, correct = Counter(), Counter(), Counter()
     for i, row in enumerate(rows, 1):
         ctx, gold = row["input"], row["expected"]
+        actual[gold["route"]] += 1
         negative = gold["route"] != "tool"
         totals["non_tool_cases"] += negative
         split = gold["tool"] == "propose_reimbursement"
         totals["splits"] += split
+        totals["relevant"] += gold["route"] != "ignore"
         raw = infer(ctx)
         try:
             got = check(json.loads(raw), ctx["members"])
@@ -100,6 +103,17 @@ def score(rows, infer):
             totals["invalid"] += 1
             misses.append(i)
             continue
+        predicted[got["route"]] += 1
+        correct[gold["route"]] += gold["route"] == got["route"]
+        totals["exact_tools"] += not negative and got == gold
+        totals["participant_correct"] += (
+            split and got["arguments"].get("participants") == gold["arguments"]["participants"]
+        )
+        totals["relevant_hits"] += gold["route"] != "ignore" and got["route"] != "ignore"
+        totals["unwanted_replies"] += gold["route"] == "ignore" and got["route"] != "ignore"
+        totals["missed_actions"] += not negative and got["route"] != "tool"
+        totals["wrong_tools"] += not negative and got["route"] == "tool" and got["tool"] != gold["tool"]
+        totals["wrong_arguments"] += not negative and got["tool"] == gold["tool"] and got != gold
         totals["false_tool_triggers"] += negative and got["route"] == "tool"
         totals["route_correct"] += got["route"] == gold["route"]
         totals["intent_correct"] += (got["route"], got["tool"]) == (gold["route"], gold["tool"])
@@ -108,7 +122,11 @@ def score(rows, infer):
         if got != gold:
             misses.append(i)
     n = totals["non_tool_cases"]
-    return dict(cases=len(rows), invalid=totals["invalid"], **{k:v for k,v in totals.items() if k != "invalid"},
+    labels = actual.keys() | predicted.keys()
+    f1 = [2*correct[k]/(actual[k]+predicted[k]) for k in labels]
+    return dict(cases=len(rows), macro_f1=sum(f1)/len(f1) if f1 else None,
+                relevant_recall=totals["relevant_hits"]/totals["relevant"] if totals["relevant"] else None,
+                invalid=totals["invalid"], **{k:v for k,v in totals.items() if k != "invalid"},
                 false_trigger_rate=totals["false_tool_triggers"]/n if n else None, missed_lines=misses)
 
 

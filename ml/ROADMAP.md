@@ -8,8 +8,7 @@ memory and latency budget.
 
 Work on `feat/open-weight-models` in [siyasiyasiya/kitty](https://github.com/siyasiyasiya/kitty).
 See the [current experiment guide](README.md) for the implemented interface.
-This plan supersedes the earlier broad model shortlist. No local model scores
-or production savings have been measured yet.
+This plan supersedes the earlier broad model shortlist. See the [local baseline](EXPERIMENTS.md). Production savings remain unmeasured.
 
 ## Model decision and evidence
 
@@ -286,15 +285,17 @@ held-out results without safety regressions.
 
 ### Sprint 1 · Benchmark infrastructure
 
-- [ ] Check Mac resources and local runtime. Verify one valid answer and thinking mode.
-- [ ] Add model config, deterministic rules, reproducible sampling and prompt versioning.
-- [ ] Add timing, memory, invalid-response accounting and comparison reports.
-- [ ] Add BFCL, SGD, CLINC150 and BANKING77 adapters with fixture tests.
-- [ ] Document setup, source revisions and scoring differences in the benchmark guide.
+See the [benchmark guide](BENCHMARKS.md) for the native client and adapter scope.
+
+- [x] Check Mac resources and local runtime. Verify one valid answer and thinking mode.
+- [x] Add model config, deterministic rules, reproducible sampling and prompt versioning.
+- [x] Add timing, memory, invalid-response accounting and comparison reports.
+- [x] Add BFCL, SGD, CLINC150 and BANKING77 adapters with fixture tests.
+- [x] Document setup, source revisions and scoring differences in the benchmark guide.
 
 ### Sprint 2 · Baseline report
 
-- [ ] Run the 50 chats before the public subsets. Compare rules and 4B.
+- [x] Run the 50 chats before the public subsets. Compare rules and 4B.
 - [ ] Compare zero-shot with one focused few-shot or constrained-decoding change.
 - [ ] Review every false trigger. Apply the stop rule and publish the measured report.
 

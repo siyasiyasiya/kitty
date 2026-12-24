@@ -1,0 +1,78 @@
+# Sprint 1 local benchmarks
+
+Run the [offline setup](README.md#reproduce-the-checks) from a clean
+feature checkout. On this Mac Homebrew installed Ollama with MLX and
+Python 3.15 dependencies and upgraded ca-certificates, mpdecimal,
+openssl@4, sqlite, xz, lz4 and zstd. The harness uses a separate Python
+3.14.6 venv with jsonschema 4.26.0. No login service is required.
+
+In a dedicated terminal, install Ollama once if missing and start the server.
+
+```sh
+brew install ollama
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+From ml with the venv active, run the following. The pull requires network
+access. Use only the synthetic development file. Stop the foreground server
+with Ctrl-C when finished.
+
+```sh
+export OLLAMA_HOST=127.0.0.1:11434
+ollama pull qwen3.5:4b
+ollama show qwen3.5:4b
+ollama list
+python benchmark.py rules
+python benchmark.py qwen3.5:4b
+```
+
+[benchmark.py](benchmark.py) pins the model tag and decoding options.
+It uses [native thinking control](https://docs.ollama.com/capabilities/thinking)
+instead of relying on the [compatibility endpoint](https://docs.ollama.com/api/openai-compatibility).
+No proxy, redirects, retries, actions or remote inference. The first selected
+case doubles as a schema-checked warmup and is repeated in the scored run.
+An unexpected thinking field with content or an opening think tag aborts.
+An unfinished generation counts as invalid. HTTP failures abort the run.
+The zero-shot v1 system prompt includes the schema. JSON object mode still
+requires validation against v1 and the trusted roster.
+
+Both commands default to file order. Pass the same `--limit N` to both for
+a seeded sample without replacement (1–50). Each run replaces the matching
+model's .venv/*.jsonl predictions (warmup first) and, on success, .venv/*.json
+summary. Check input hash and ordered one-based IDs before comparing.
+Keep raw logs, weights and per-case outputs local.
+
+Warm latency uses nearest-rank percentiles of sequential client calls,
+including prompt construction, transport and generation. Scoring and
+memory probes are outside each call. Total wall time includes warmup,
+probes, logging and scoring. Start with an unloaded model for cold timing.
+Mac client high-water RSS comes from getrusage. After each model response,
+sample the sum of RSS for processes named ollama and the loaded size
+reported by /api/ps. RSS can double-count shared pages and miss short
+peaks or GPU allocations. Model size is a separate runtime estimate.
+Neither establishes peak unified memory. Paid inference fees exclude
+electricity and hardware.
+
+Relevant recall counts valid non-ignore outputs on non-ignore inputs,
+even if the route is wrong. Macro F1 averages route F1 across labels
+present in gold or valid predictions. Invalid outputs miss their gold
+class and are separate from valid missed actions. Exact tools includes
+all arguments. See [scoring](README.md#interpret-the-report).
+
+## Public diagnostic readers
+
+Use `adapters.sample(name, path, seed=42)` with local files from the
+following revisions. It returns (source ID, input, target) tuples.
+The caps apply to a deterministic uniform sample without replacement.
+No test data goes into training. Only small invented fixtures run in CI-style
+unit tests. These are input adapters, with no public benchmark scores yet.
+
+| Name | Revision and input | Cap | Native evaluation still required |
+| --- | --- | ---: | --- |
+| bfcl | [Gorilla](https://github.com/ShishirPatil/gorilla/tree/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data) BFCL_v4_simple_python.json with sibling possible_answer directory | 200 | Join by ID and use official AST matching. This single-turn subset excludes multi-turn execution and abstention. |
+| sgd | [SGD](https://github.com/google-research-datasets/dstc8-schema-guided-dialogue/tree/e852981ae34990f4358979625854259302feaa78/test) test directory | 100 | Payment_1 user frames with history through the current turn. Score active intent and joint goal against state. Turns can share a dialogue. |
+| clinc150 | [CLINC](https://github.com/clinc/oos-eval/tree/828f8093932c8fe6ca7936c3d2e52903b1c523de/data) data_full.json | 200 | Pool test and oos_test for sampling. Report in-scope intent accuracy and out-of-scope recall separately. |
+| banking77 | [BANKING77](https://github.com/PolyAI-LDN/task-specific-datasets/tree/57ec275d8078af65b7731c2a98be812d844a6d6b/banking_data) test.csv | 100 | Exact category accuracy across native labels. |
+
+Run public diagnostics only after Kitty. Preserve source labels and report
+each task separately. Sampled results cannot substitute for official full runs.
