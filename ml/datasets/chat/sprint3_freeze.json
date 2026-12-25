@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "status": "provisional_labels_pending_human_review",
+  "count": {"dev": 60, "test": 12},
+  "test_families": ["puppet_show", "harbor_shuttle"],
+  "sha256": {
+    "dev": "1eda076c566c8ed29ad308019f8904e153404bbaf2258d0e6c06986641f672bc",
+    "test": "3a6b99086170570fb45ff9924dfafdc793e1dd9780cf209fea4a1d6e92d9e413"
+  }
+}

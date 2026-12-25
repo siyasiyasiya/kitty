@@ -301,7 +301,7 @@ See the [benchmark guide](BENCHMARKS.md) for the native client and adapter scope
 
 ### Sprint 3 · Dataset expansion
 
-- [ ] Write annotation guidance, add contrast pairs and stateful cases, rotate rosters.
+- [x] Write annotation guidance, add contrast pairs and stateful cases, rotate rosters.
 - [ ] Deduplicate, human-review labels and freeze scenario-level partitions.
 
 ### Sprint 4 · Conditional text training
@@ -372,3 +372,7 @@ A user-authorized [Ministral diagnostic comparison](EXPERIMENTS.md#ministral-3-8
 found stronger split extraction with false financial proposals. Its
 [20 new synthetic cases](CHALLENGE_GUIDE.md) are diagnostic. Sprint 3 still
 needs an independent scenario-level partition before further model tuning.
+
+The [frontier model review](MODEL_REVIEW.md) records why Kimi K3,
+Qwen3.8-Max-0902, GLM-5.3, Hy4-preview and full DeepSeek checkpoints were
+not added to the local Mac sweep under the no-paid-compute constraint.

@@ -72,7 +72,7 @@ def rules(ctx):
 
 def run(model, limit, constrained=False, data=DATA):
     data = Path(data).resolve()
-    name = model + ("-schema" if constrained else "") + ("-challenge" if data != DATA else "")
+    name = model + ("-schema" if constrained else "") + (f"-{data.stem}" if data != DATA else "")
     rows = router.dataset(data)
     ids = list(range(1, len(rows)+1))
     if limit:
