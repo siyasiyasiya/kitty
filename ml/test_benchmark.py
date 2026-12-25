@@ -63,6 +63,16 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(payload["model"], "gemma4:e2b")
         self.assertFalse(payload["think"])
 
+    @patch("benchmark.api")
+    def test_prompt_versions_keep_the_same_chat_input(self, api):
+        api.return_value = dict(message=dict(content="{}"), done_reason="stop")
+        ctx = router.dataset(benchmark.DATA)[0]["input"]
+        for version, system in benchmark.PROMPTS.items():
+            benchmark.chat(ctx, "ministral-3:8b-instruct-2512-q4_K_M", True, version)
+            payload = api.call_args.args[1]
+            self.assertEqual(payload["messages"][0]["content"], system)
+            self.assertEqual(json.loads(payload["messages"][1]["content"]), ctx)
+
     def test_hybrid(self):
         from compare import hybrid
         rows = router.dataset(benchmark.DATA)

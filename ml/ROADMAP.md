@@ -380,3 +380,9 @@ not added to the local Mac sweep under the no-paid-compute constraint.
 The user paused further work on 25 December 2026. Do not resume model
 downloads, benchmarks, dataset review or training until requested. The
 [current handoff](../CURRENTLY_WORKING.md) records the pending state.
+
+The user later authorized one local [prompt comparison](EXPERIMENTS.md#focused-local-prompt-comparison--2026-12-25)
+using the installed Ministral checkpoint. V2 improved the original 50 cases
+but retained false financial proposals. V3 traded false proposals for missed
+actions. No revision meets release goals. The frozen test partition remains
+unscored and broader model work remains paused.

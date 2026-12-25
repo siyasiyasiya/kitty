@@ -112,3 +112,20 @@ claim. No gold labels enter the policy. A plausible amount or payer can
 still be wrong. The rules' narrow address pattern also misses requests
 like “please Kitty settle the approved tab” and a substring like “settle”
 can match a negation. Test those separately before considering any rollout.
+
+## Local prompt comparison
+
+Use `--prompt v1`, `--prompt v2`, or `--prompt v3` with the same model,
+`--schema`, and data path. The default is v1. New runs have a prompt suffix,
+so earlier summaries are preserved. The following compares all three on
+the original 50, diagnostic 20, and the new development seed only.
+
+```sh
+python compare_prompts.py ministral-3:8b-instruct-2512-q4_K_M
+python compare_prompts.py ministral-3:8b-instruct-2512-q4_K_M \
+  --data datasets/chat/sprint3_dev.jsonl
+```
+
+The comparison checks digests, options, hashes and row order. Do not use the
+provisional frozen test partition while labels are unreviewed. See
+[the measured report](EXPERIMENTS.md#focused-local-prompt-comparison--2026-12-25).

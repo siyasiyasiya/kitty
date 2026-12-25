@@ -87,3 +87,18 @@ budget and the local models tested so far do not meet quality and safety
 goals. The frozen test partition is still unscored. All human review rows
 are still pending. Reassess model availability and hardware only after the
 user resumes. Keep the $0 paid-compute constraint unless they change it.
+
+## Prompt experiment · 25 December 2026
+
+The user resumed a specific local prompt comparison. The installed Ministral
+checkpoint and decoding settings were held fixed. [V2](ml/prompt_v2.py)
+improved exact results on the original 50 from 23 to 41 but still made two
+false financial proposals. [V3](ml/prompt_v3.py) eliminated valid false
+proposals on those 50 but missed seven of 13 actions. On the 20 diagnostic
+cases, v2 still made one false proposal and v3 made one while missing six
+actions. On the 60 new development cases, v2 made two false proposals and
+missed 14 actions; v3 made one false proposal and missed 10. See the
+[full table and failure review](ml/EXPERIMENTS.md#focused-local-prompt-comparison--2026-12-25).
+The frozen 12 test cases were not evaluated. This shows that wording helps
+some routes but does not make the model safe for live financial routing.
+No new checkpoint or paid compute was used. Broader model work stays paused.

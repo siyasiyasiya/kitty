@@ -12,6 +12,10 @@ from http.client import HTTPConnection
 from pathlib import Path
 
 import router
+import prompt_v2
+import prompt_v3
+
+PROMPTS = {"v1": router.SYSTEM, "v2": prompt_v2.SYSTEM, "v3": prompt_v3.SYSTEM}
 
 MODEL = "qwen3.5:4b"
 MODELS = (MODEL, "qwen3.5:2b", "gemma4:e2b", "ministral-3:8b-instruct-2512-q4_K_M")
@@ -33,8 +37,10 @@ def api(path, payload=None):
         conn.close()
 
 
-def chat(ctx, model=MODEL, constrained=False):
-    result = api("chat", dict(model=model, messages=router.messages(ctx),
+def chat(ctx, model=MODEL, constrained=False, prompt="v1"):
+    messages = router.messages(ctx)
+    messages[0]["content"] = PROMPTS[prompt]
+    result = api("chat", dict(model=model, messages=messages,
                               options=OPTIONS, stream=False, think=False, format=router.SCHEMA if constrained else "json"))
     msg = result["message"]
     if msg.get("thinking") or "<think>" in msg["content"]:
@@ -70,17 +76,20 @@ def rules(ctx):
     return answer("conversation")
 
 
-def run(model, limit, constrained=False, data=DATA):
+def run(model, limit, constrained=False, data=DATA, prompt="v1"):
     data = Path(data).resolve()
-    name = model + ("-schema" if constrained else "") + (f"-{data.stem}" if data != DATA else "")
+    name = (model + ("-schema" if constrained else "") +
+            (f"-{data.stem}" if data != DATA else "") +
+            (f"-prompt-{prompt}" if prompt != "v1" else ""))
     rows = router.dataset(data)
     ids = list(range(1, len(rows)+1))
     if limit:
         ids = random.Random(OPTIONS["seed"]).sample(ids, limit)
     rows = [rows[i-1] for i in ids]
-    report = dict(model=model, constrained=constrained, ids=ids, data_file=data.name,
+    system = PROMPTS[prompt]
+    report = dict(model=model, constrained=constrained, prompt_version=prompt, ids=ids, data_file=data.name,
                   data_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
-                  prompt_sha256=hashlib.sha256(router.SYSTEM.encode()).hexdigest(),
+                  prompt_sha256=hashlib.sha256(system.encode()).hexdigest(),
                   seed=OPTIONS["seed"], retries=0)
     sizes = []
     rss = []
@@ -94,7 +103,7 @@ def run(model, limit, constrained=False, data=DATA):
     with (LOCAL / f"{name}.jsonl").open("w") as log:
         def timed(ctx, i):
             t = time.perf_counter()
-            raw, reason = chat(ctx, model, constrained) if model in MODELS else (rules(ctx), "stop")
+            raw, reason = chat(ctx, model, constrained, prompt) if model in MODELS else (rules(ctx), "stop")
             ms = (time.perf_counter()-t)*1000
             if model in MODELS:
                 sizes.append(next(m["size"] for m in api("ps")["models"] if m["digest"] == digest))
@@ -136,5 +145,6 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, choices=range(1, 51))
     parser.add_argument("--schema", action="store_true")
     parser.add_argument("--data", type=Path, default=DATA)
+    parser.add_argument("--prompt", choices=PROMPTS, default="v1")
     args = parser.parse_args()
-    run(args.model, args.limit, args.schema, args.data)
+    run(args.model, args.limit, args.schema, args.data, args.prompt)

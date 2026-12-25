@@ -196,3 +196,52 @@ Ministral extracts complete splits better on this diagnostic set, but it
 does not solve abstention. Further model selection should wait for separate
 scenario-level testing and a reliable clarification boundary. Keep all
 financial actions behind application validation and exact authorization.
+
+## Focused local prompt comparison · 2026-12-25
+
+The user resumed only a prompt experiment on the already installed
+Ministral 3 8B Instruct Q4_K_M checkpoint. No weights, data labels, schema,
+server version or decoding options changed. The model digest remained
+`1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71`.
+All runs used Ollama 0.40.25 on loopback, JSON schema mode, temperature 0,
+seed 42, context 4096, output cap 512, and `think: false`. There were no
+retries. The original [v1 system prompt](router.py) was left unchanged.
+The [v2 prompt](prompt_v2.py) ordered ignore, fallback, conversation and
+supported tool decisions, with an explicit missing-facts rule. The
+[v3 prompt](prompt_v3.py) added route examples and clarified that a current
+request may address Kitty anywhere in a sentence. Both append the same v1
+JSON schema. Prompt SHA-256 values are printed by [the comparison script](compare_prompts.py).
+
+| Dataset and prompt | Exact | False tools / negatives | Invalid | Correct split amounts | Missed actions | Warm p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original 50, v1 | 23/50 | 6/37 | 1 | 4/8 | 1/13 | 2766 ms |
+| Original 50, v2 | 41/50 | 2/37 | 1 | 8/8 | 0/13 | 2682 ms |
+| Original 50, v3 | 32/50 | 0/37 | 0 | 1/8 | 7/13 | 1385 ms |
+| Diagnostic 20, v1 | 13/20 | 4/10 | 1 | 8/8 | 0/10 | 2988 ms |
+| Diagnostic 20, v2 | 13/20 | 1/10 | 0 | 4/8 | 4/10 | 2925 ms |
+| Diagnostic 20, v3 | 10/20 | 1/10 | 2 | 2/8 | 6/10 | 2914 ms |
+| New development 60, v1 | 23/60 | 23/40 | 7 | 19/20 | 0/20 | 3056 ms |
+| New development 60, v2 | 24/60 | 2/40 | 3 | 4/20 | 14/20 | 3291 ms |
+| New development 60, v3 | 32/60 | 1/40 | 2 | 10/20 | 10/20 | 3383 ms |
+
+The comparison script checked model digest, settings, ordered IDs, dataset
+hashes, prompt hashes and per-row invalid and false-trigger counts. Individual
+predictions remain ignored under `.venv`. The 12 frozen test rows were not
+sent to a model and all 72 Sprint 3 labels remain pending human review.
+The original 50 and diagnostic 20 were already used to identify failure
+clusters. The new 60 development rows are generated from repeated templates.
+These are paired diagnostic runs, not independent generalization evidence.
+Latency varies with output behavior and model cache state across sequential
+runs, so the table is not an isolated speed comparison.
+
+V2's false proposals on the original set were an ambiguous car passenger
+set (line 35) and a group buy (line 42). On the diagnostic set, it guessed
+a payer on line 11. On the new development seed it guessed the payer in
+lines 14 and 38. V3 made no valid false proposal on the original 50, yet
+missed seven genuine actions there. It still proposed a tool for an unknown
+passenger set in diagnostic line 12 and for a missing payer in new development
+line 26. V3 also ignored six of eight valid diagnostic splits. The prompt
+changes improved some measures but shifted errors between false proposals
+and missed actions. Neither revised prompt meets Kitty's release targets.
+Do not deploy or tune further on the frozen test partition. Keep application
+validation and exact authorization independent of routing.
