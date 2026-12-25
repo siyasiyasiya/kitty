@@ -59,3 +59,8 @@ Do not interpret this small partition as a production safety estimate.
 The roadmap calls for a much larger, more varied collection and at least
 3,000 independent negatives to assess the proposed 0.1% false-trigger
 threshold.
+
+The [review CSV](datasets/chat/sprint3_review.csv) presents every seeded
+case to a person with the chat context, predicted label and rationale.
+Review instructions and a checker are in the seed README. No row is marked
+reviewed yet.

@@ -33,3 +33,23 @@ that even a family-level split has limited independence. Expand lexical,
 roster, state and route diversity before final testing. Record reviewer
 identity and decisions when human review occurs. Do not use the earlier
 50 development chats or 20 diagnostic challenge chats as a held-out set.
+
+## Human label review
+
+The [review packet](sprint3_review.csv) has one row per case with the roster,
+four prior messages, final message, current label and a short rationale.
+All 72 rows start with `review_status` set to `pending`. Supply a
+`reviewer_id` and ISO `reviewed_date` when reviewing a row. For a correct
+label, set it to `accepted`. For a correction, set it to `corrected`, fill
+`reviewer_route`, `reviewer_tool` and `reviewer_arguments_json`, and explain
+the change in `reviewer_notes`. For an ambiguity, set it to `unclear` and
+write the unresolved question in `reviewer_notes`. Empty tool means null.
+Use `{}` for empty arguments. Keep reviewer fields blank when accepting.
+
+Run `python datasets/chat/check_review.py` from `ml` after editing the CSV.
+It checks case IDs, status values and corrected predictions against the v1
+schema and trusted roster. It does not change the frozen files. Resolve
+all `unclear` rows, adjudicate corrections, update source and output data,
+then deliberately create a new freeze version. Record who reviewed labels
+and when before calling the partition human reviewed. No reviewer identity
+or review approval has been recorded yet.
