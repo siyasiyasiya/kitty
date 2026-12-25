@@ -149,3 +149,50 @@ negations and ambiguous payers. Evaluate rules on a separate test set and
 keep application validation and approvals independent. The 14 automated
 tests passed before the Gemma run. No production path or paid compute was
 used.
+
+## Ministral 3 8B Instruct diagnostic · 2026-12-25
+
+The user authorized one additional comparison. Selected the
+[Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512)
+[Q4_K_M Ollama tag](https://ollama.com/library/ministral-3/tags) for a
+different model family with published JSON and function calling support.
+Installed digest `1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71`.
+Ollama 0.40.25 reports 8.9B parameters and Q4_K_M quantization. The tag
+download was 6.0 GB. The same prompt, v1 schema, seed 42, temperature 0,
+context 4096, output cap 512 and local native chat API were used. The
+checkpoint does not report a thinking capability. The client requested
+thinking false. All 70 scored responses ended with stop. No retries.
+
+Before the model run, wrote and validated [20 diagnostic chats](CHALLENGE_GUIDE.md)
+with SHA-256 `41cebee600243d07cd6431a2d27096d197fc9c090d4c7767b3df7e6960623515`.
+They were designed after seeing development failures. They are not an
+independent held-out test or evidence for release safety.
+
+| Metric | Development rules | Development Ministral | Challenge rules | Challenge Ministral |
+| --- | ---: | ---: | ---: | ---: |
+| Exact | 43/50 | 23/50 | 10/20 | 13/20 |
+| False valid tool proposals | 0/37 | 6/37 | 0/10 | 4/10 |
+| Invalid | 0 | 1 | 0 | 1 |
+| Correct split amounts | 1/8 | 4/8 | 1/8 | 8/8 |
+| Correct participant sets | 1/8 | 5/8 | 1/8 | 8/8 |
+| Exact tool outputs | 6/13 | 9/13 | 3/10 | 10/10 |
+| Warm p50 / p95 | 0.003 / 0.008 ms | 1264 / 2766 ms | 0.006 / 0.048 ms | 2619 / 2988 ms |
+| First call | — | 1.19 s | — | 7.17 s |
+| Total wall time | 0.003 s | 82.13 s | 0.002 s | 54.57 s |
+
+On development, false proposals were lines 10, 13, 22, 35, 36 and 43.
+These included a treat, completed payment, quoted command, ambiguous car
+passengers, unknown payer and recurring payment. On the challenge set,
+false proposals were lines 11–13 and 15. Those omit payer, participant
+set or exact amount, or explicitly say not to split yet. Challenge line 20
+was invalid because it proposed a zero amount for unsupported booking.
+The application must reject invalid outputs, and even schema-valid tool
+predictions can be wrong.
+
+A rules-first replay using saved Ministral outputs scored 43/50 with two
+false tools on development and 14/20 with four false tools on challenge.
+The replay has no measured hybrid latency. It is unsafe for execution.
+Ministral extracts complete splits better on this diagnostic set, but it
+does not solve abstention. Further model selection should wait for separate
+scenario-level testing and a reliable clarification boundary. Keep all
+financial actions behind application validation and exact authorization.

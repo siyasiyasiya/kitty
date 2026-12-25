@@ -9,11 +9,12 @@ import resource
 import subprocess
 import time
 from http.client import HTTPConnection
+from pathlib import Path
 
 import router
 
 MODEL = "qwen3.5:4b"
-MODELS = (MODEL, "qwen3.5:2b", "gemma4:e2b")
+MODELS = (MODEL, "qwen3.5:2b", "gemma4:e2b", "ministral-3:8b-instruct-2512-q4_K_M")
 OPTIONS = dict(seed=42, temperature=0, num_predict=512, num_ctx=4096)
 DATA = router.ROOT / "development.jsonl"
 LOCAL = router.ROOT / ".venv"
@@ -69,14 +70,16 @@ def rules(ctx):
     return answer("conversation")
 
 
-def run(model, limit, constrained=False):
-    name = model + ("-schema" if constrained else "")
-    rows = router.dataset(DATA)
+def run(model, limit, constrained=False, data=DATA):
+    data = Path(data).resolve()
+    name = model + ("-schema" if constrained else "") + ("-challenge" if data != DATA else "")
+    rows = router.dataset(data)
     ids = list(range(1, len(rows)+1))
     if limit:
         ids = random.Random(OPTIONS["seed"]).sample(ids, limit)
     rows = [rows[i-1] for i in ids]
-    report = dict(model=model, constrained=constrained, ids=ids, data_sha256=hashlib.sha256(DATA.read_bytes()).hexdigest(),
+    report = dict(model=model, constrained=constrained, ids=ids, data_file=data.name,
+                  data_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
                   prompt_sha256=hashlib.sha256(router.SYSTEM.encode()).hexdigest(),
                   seed=OPTIONS["seed"], retries=0)
     sizes = []
@@ -102,8 +105,12 @@ def run(model, limit, constrained=False):
             return (raw if reason == "stop" else ""), ms
 
         first, latency = timed(rows[0]["input"], ids[0])
-        router.check(json.loads(first), rows[0]["input"]["members"])
-        print("Valid warmup", first, latency, flush=True)
+        try:
+            router.check(json.loads(first), rows[0]["input"]["members"])
+            report["warmup_valid"] = True
+        except (ValueError, TypeError, router.ValidationError):
+            report["warmup_valid"] = False
+        print("Warmup valid", report["warmup_valid"], latency, flush=True)
         report["warmup_ms"] = latency
         times = []
         lines = iter(ids)
@@ -128,5 +135,6 @@ if __name__ == "__main__":
     parser.add_argument("model", choices=["rules", *MODELS])
     parser.add_argument("--limit", type=int, choices=range(1, 51))
     parser.add_argument("--schema", action="store_true")
+    parser.add_argument("--data", type=Path, default=DATA)
     args = parser.parse_args()
-    run(args.model, args.limit, args.schema)
+    run(args.model, args.limit, args.schema, args.data)

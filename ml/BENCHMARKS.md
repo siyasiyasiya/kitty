@@ -96,6 +96,12 @@ and messages stay fixed. Results have a -schema suffix. Check server logs
 for grammar warnings and validate every answer independently. Model defaults,
 templates and quantizations can differ between tags.
 
+For the [20-case diagnostic set](CHALLENGE_GUIDE.md), pass
+`--data challenge.jsonl`. Results use a `-challenge` suffix so the earlier
+development summaries remain available. The first row is logged twice,
+once as warmup and once as a scored case. An invalid warmup is recorded and
+the full run continues so invalid outputs count in the score.
+
 [compare.py](compare.py) checks the full input order, prompt and data hashes,
 then recomputes direct scores before replaying a rules-first policy.
 For a rules clarification only, consult the saved prediction. Accept a

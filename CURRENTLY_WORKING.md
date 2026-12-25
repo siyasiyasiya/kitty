@@ -1,46 +1,53 @@
-# Kitty · current work · 24 December 2026
+# Kitty · current work · 25 December 2026
 
-Sprint 2 local model comparisons are complete on `feat/open-weight-models`.
-See [the roadmap](ml/ROADMAP.md), [full results](ml/EXPERIMENTS.md), and
-[benchmark guide](ml/BENCHMARKS.md). The work used 50 synthetic chats on an
-M2 Pro Mac with 32 GB of memory and local Ollama 0.40.25. Paid compute was $0.
+Work on `feat/open-weight-models`. The live Claude path is unchanged. The
+local model and rules harness only scores synthetic chats and cannot execute
+financial actions. The M2 Pro Mac has 32 GB of memory and runs local Ollama
+0.40.25. Paid compute cost remains $0.
 
-| Approach | Exact | False tools | Invalid | Warm p95 |
+Read the [roadmap](ml/ROADMAP.md), [experiment log](ml/EXPERIMENTS.md),
+[benchmark guide](ml/BENCHMARKS.md) and [challenge set guide](ml/CHALLENGE_GUIDE.md).
+
+## Measured results
+
+| Approach | Original 50 exact | Original false tools | Challenge 20 exact | Challenge false tools |
 | --- | ---: | ---: | ---: | ---: |
-| Rules | 43/50 | 0/37 | 0 | 0.008 ms |
-| Qwen3.5-4B, schema | 18/50 | 6/37 | 9 | 1.98 s |
-| Qwen3.5-2B, schema | 5/50 | 0/37 | 30 | 1.44 s |
-| Gemma 4 E2B, schema | 8/50 | 0/37 | 15 | 747 ms |
-| Rules plus Gemma, replay | 43/50 | 0/37 | 0 | Unmeasured |
+| Rules | 43/50 | 0/37 | 10/20 | 0/10 |
+| Qwen3.5-4B, schema | 18/50 | 6/37 | — | — |
+| Qwen3.5-2B, schema | 5/50 | 0/37 | — | — |
+| Gemma 4 E2B, schema | 8/50 | 0/37 | — | — |
+| Ministral 3 8B Instruct Q4_K_M, schema | 23/50 | 6/37 | 13/20 | 4/10 |
 
-The first Qwen3.5-4B JSON run scored 17/50 with six false tools. Its one
-schema revision scored 18/50 with the same six false tools. All three
-models missed every split amount in their schema runs. Rules missed seven
-splits, so the current 43/50 result is also insufficient. The rules plus
-model replays gained no exact matches. No model should route financial
-actions in production from these results. The 37 negatives cannot establish
-the proposed false trigger target.
+The 20 new fictional cases were fixed before the Ministral run. They target
+split extraction and abstention and were written after reviewing the first
+50 chats. They are a diagnostic set, not an independent held-out test.
+Ministral extracted all eight split amounts and participant sets on this
+set. It also proposed financial actions on four cases that required
+clarification or silence. On the original 50, it got four of eight split
+amounts but made six false financial proposals. Warm p95 was 2.77 s on the
+original set and 2.99 s on the challenge set. This is unsuitable for live
+routing. Rules plus Ministral also produced false tools in replay.
 
-Gemma's 7.5 GB download completed after retries. Installed digest
-`45d11505b91d888e353859f5deeeeff3ffc9b3aa42263c00904120c53851ef96`,
-quantization NVFP4. The 14 automated tests passed. Per-row predictions,
-logs and weights stay in the ignored `ml/.venv` directory and are not in Git.
+Ministral installed digest
+`1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71`,
+Q4_K_M, 6.0 GB tag. The challenge data SHA-256 is
+`41cebee600243d07cd6431a2d27096d197fc9c090d4c7767b3df7e6960623515`.
+The 14 automated tests passed. Predictions, logs and model weights are
+ignored under `ml/.venv` or stored by Ollama and are not in Git.
 
 ## Next work
 
-1. Write annotation guidance and add independent synthetic scenario families.
-   Prioritize all-member and named-person splits, references to earlier
-   amounts, corrected totals, missing payers, negations and unsupported
-   requests. Rotate rosters and group related paraphrases before splitting.
-2. Freeze a scenario-level test partition and keep it separate from training
-   and prompt changes. Review labels by hand.
-3. Re-evaluate rules and any later candidate on that partition. Report
-   coverage, false tools, exact amount and participants, invalid outputs,
-   and latency separately. Keep authorization tests independent.
+1. Write full annotation guidance, expand independent scenario families and
+   rotate group membership. Separate development from a frozen scenario-level
+   test partition before tuning rules or prompts.
+2. Focus on abstention for missing payers, unknown participant sets, uncertain
+   amounts, negations, quotes, completed payments and unsupported actions.
+3. Re-evaluate rules and any justified candidate on the frozen partition.
+   Report false tools and exact arguments with denominators. The 37 and 10
+   negatives are too few to establish the proposed safety target.
+4. Keep authorization tests separate from routing. No prediction can approve
+   or execute a payment directly.
 
-Stop the model sweep. If a later model is justified by a measured error
-cluster, check its current license, runtime support and relevant evidence
-before downloading. Use synthetic data and local compute only. Keep Claude
-and payment actions untouched. Verify GitHub login and Git author are
-`neenanaikar` before committing. Do not add AI attribution or co-author
-trailers. Stay on `feat/open-weight-models`.
+Use synthetic or consented anonymized data, local compute and the feature
+branch. Check GitHub login and Git author are `neenanaikar` before commits.
+Do not add AI attribution or co-author trailers. Do not spend on compute.

@@ -367,3 +367,8 @@ Launch Codex from the repository root. Paste this handoff into the local session
 
 Sprint 2 results are in [EXPERIMENTS.md](EXPERIMENTS.md). Rules remain the
 best measured baseline. Expand independent scenarios before selecting more models.
+
+A user-authorized [Ministral diagnostic comparison](EXPERIMENTS.md#ministral-3-8b-instruct-diagnostic--2026-12-25)
+found stronger split extraction with false financial proposals. Its
+[20 new synthetic cases](CHALLENGE_GUIDE.md) are diagnostic. Sprint 3 still
+needs an independent scenario-level partition before further model tuning.
