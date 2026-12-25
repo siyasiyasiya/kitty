@@ -36,9 +36,22 @@ identity and decisions when human review occurs. Do not use the earlier
 
 ## Human label review
 
-The [review packet](sprint3_review.csv) has one row per case with the roster,
-four prior messages, final message, current label and a short rationale.
-All 72 rows start with `review_status` set to `pending`. Supply a
+Use the [blind review packet](sprint3_blind_review.csv) for the first
+independent pass. It has the roster, four prior messages and final message,
+with no proposed route or rationale. All 72 rows start with `review_status`
+set to `pending`. Supply a
+`reviewer_id` and ISO `reviewed_date`. Set the status to `reviewed` and fill
+`reviewer_route`, `reviewer_tool`, and `reviewer_arguments_json`. Empty tool
+means null; use `{}` for empty arguments. If the label cannot be decided,
+set `unclear` and explain the question in `reviewer_notes`. Run
+`python datasets/chat/check_blind_review.py` after editing. It validates
+every entry against the v1 schema and prints disagreement IDs only after
+all cases are reviewed or resolved.
+
+The [labeled review packet](sprint3_review.csv) shows the current labels
+and rationales for adjudication after the blind pass. It has one row per
+case with the roster, chat, expected label and a short rationale. All rows
+also start with `review_status` set to `pending`. Supply a
 `reviewer_id` and ISO `reviewed_date` when reviewing a row. For a correct
 label, set it to `accepted`. For a correction, set it to `corrected`, fill
 `reviewer_route`, `reviewer_tool` and `reviewer_arguments_json`, and explain
@@ -46,7 +59,7 @@ the change in `reviewer_notes`. For an ambiguity, set it to `unclear` and
 write the unresolved question in `reviewer_notes`. Empty tool means null.
 Use `{}` for empty arguments. Keep reviewer fields blank when accepting.
 
-Run `python datasets/chat/check_review.py` from `ml` after editing the CSV.
+Run `python datasets/chat/check_review.py` from `ml` after editing the labeled CSV.
 It checks case IDs, status values and corrected predictions against the v1
 schema and trusted roster. It does not change the frozen files. Resolve
 all `unclear` rows, adjudicate corrections, update source and output data,

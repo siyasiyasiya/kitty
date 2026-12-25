@@ -376,3 +376,7 @@ needs an independent scenario-level partition before further model tuning.
 The [frontier model review](MODEL_REVIEW.md) records why Kimi K3,
 Qwen3.8-Max-0902, GLM-5.3, Hy4-preview and full DeepSeek checkpoints were
 not added to the local Mac sweep under the no-paid-compute constraint.
+
+The user paused further work on 25 December 2026. Do not resume model
+downloads, benchmarks, dataset review or training until requested. The
+[current handoff](../CURRENTLY_WORKING.md) records the pending state.
